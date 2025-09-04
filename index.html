@@ -1,0 +1,59 @@
+<!-- File: index.html -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>中国十大城市 - 城市列表</title>
+  <style>
+    :root{--gap:12px;--card-radius:12px}
+    html,body{height:100%;margin:0;font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans SC',"Microsoft YaHei",sans-serif;background:#fafafa;color:#111}
+    .container{max-width:900px;margin:0 auto;padding:16px}
+    h1{font-size:20px;margin:8px 0 16px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap)}
+    .city{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:var(--card-radius);box-shadow:0 6px 18px rgba(0,0,0,0.05);cursor:pointer;user-select:none}
+    .logo{width:56px;height:56px;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:24px}
+    .name{font-size:16px}
+    /* footer */
+    .footer{height:88px}
+    @media (min-width:420px){.container{padding:20px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>十大城市资源</h1>
+    <div class="grid" id="cityGrid">
+      <!-- cities inserted by JS -->
+    </div>
+    <div class="footer"></div>
+  </div>
+
+  <script>
+    const cities = [
+      {name:'北京',logo:'🏯'},
+      {name:'上海',logo:'🌆'},
+      {name:'广州',logo:'🌉'},
+      {name:'深圳',logo:'🏙️'},
+      {name:'杭州',logo:'🌉'},
+      {name:'成都',logo:'🐼'},
+      {name:'重庆',logo:'🌁'},
+      {name:'南京',logo:'🀄'},
+      {name:'西安',logo:'🎖️'},
+      {name:'武汉',logo:'🚢'}
+    ];
+
+    const grid = document.getElementById('cityGrid');
+    cities.forEach(c=>{
+      const el = document.createElement('div');
+      el.className='city';
+      el.innerHTML = `<div class="logo">${c.logo}</div><div class="name">${c.name}</div>`;
+      el.addEventListener('click',()=>{
+        // open gallery page with city name param
+        location.href = `list.html?city=${encodeURIComponent(c.name)}`;
+      });
+      grid.appendChild(el);
+    });
+  </script>
+</body>
+</html>
+

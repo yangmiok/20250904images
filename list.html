@@ -1,43 +1,4 @@
-<script type="text/javascript">
-        var gk_isXlsx = false;
-        var gk_xlsxFileLookup = {};
-        var gk_fileData = {};
-        function filledCell(cell) {
-          return cell !== '' && cell != null;
-        }
-        function loadFileData(filename) {
-        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
-            try {
-                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
-                var firstSheetName = workbook.SheetNames[0];
-                var worksheet = workbook.Sheets[firstSheetName];
-
-                // Convert sheet to JSON to filter blank rows
-                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
-                // Filter out blank rows (rows where all cells are empty, null, or undefined)
-                var filteredData = jsonData.filter(row => row.some(filledCell));
-
-                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
-                var headerRowIndex = filteredData.findIndex((row, index) =>
-                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
-                );
-                // Fallback
-                if (headerRowIndex === -1 || headerRowIndex > 25) {
-                  headerRowIndex = 0;
-                }
-
-                // Convert filtered JSON back to CSV
-                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
-                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
-                return csv;
-            } catch (e) {
-                console.error(e);
-                return "";
-            }
-        }
-        return gk_fileData[filename] || "";
-        }
-        </script><!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -51,7 +12,7 @@
     .gallery{padding:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap)}
     .item{background:#eee;border-radius:10px;overflow:hidden;position:relative}
     .item .img{width:100%;display:block;height:100%;aspect-ratio:1/1.618;object-fit:cover;transition:transform .22s}
-    .viewer{position:fixed;inset:0;background:rgba(0,0,0,0.95);display:none;align-items:center;justify-content:center;z-index:200}
+    .viewer{position:fixed;inset:0;background:rgba(0,0,0,0.95);display:none;align-items:center;justify-content:center;z-index:200;touch-action:none;}
     .viewer.show{display:flex}
     .viewer img{max-width:100%;max-height:100%;touch-action:none;user-select:none}
     .viewer .close-hint{position:absolute;top:14px;right:14px;color:#fff;font-size:14px}
@@ -82,8 +43,7 @@
     document.getElementById('backBtn').addEventListener('click',()=> location.href='index.html');
     const gallery = document.getElementById('gallery');
     const items = [];
-    // 假设每个城市目录下有 20 张图片，命名为 1.jpg, 2.jpg ...
-    const totalImages = 20;
+    const totalImages = 20; // 假设每个城市目录下有 20 张图片
     for(let i=1;i<=totalImages;i++){
       const url = `images/${city}/${i}.jpg`;
       items.push(url);
@@ -98,23 +58,37 @@
       wrapper.appendChild(img);
       gallery.appendChild(wrapper);
     }
-    // Viewer logic
+
+    // Viewer 逻辑
     const viewer = document.getElementById('viewer');
     const viewerImg = document.getElementById('viewerImg');
     let currentIndex = 0;
+
     function openViewer(index){
       currentIndex = index;
       viewerImg.src = items[currentIndex];
       viewer.classList.add('show');
       viewer.setAttribute('aria-hidden','false');
+      // 🚫 禁止页面滚动
+      document.body.style.overflow = 'hidden';
+      // 防止触摸滚动穿透
+      document.body.addEventListener('touchmove', preventScroll, { passive: false });
     }
+
     function closeViewer(){
       viewer.classList.remove('show');
       viewer.setAttribute('aria-hidden','true');
+      // ✅ 恢复页面滚动
+      document.body.style.overflow = '';
+      document.body.removeEventListener('touchmove', preventScroll);
     }
+
+    function preventScroll(e){ e.preventDefault(); }
+
     viewerImg.addEventListener('click',()=> closeViewer());
     viewer.addEventListener('click',(e)=>{ if(e.target===viewer) closeViewer(); });
-    // swipe gesture
+
+    // 滑动切换
     let startX=0, startY=0, isTouch=false;
     viewerImg.addEventListener('touchstart', (e)=>{
       if(e.touches.length===1){ isTouch=true; startX=e.touches[0].clientX; startY=e.touches[0].clientY; }
@@ -133,8 +107,10 @@
         if(dx < 0) showNext(); else showPrev();
       }
     });
+
     function showNext(){ currentIndex = (currentIndex + 1) % items.length; viewerImg.src = items[currentIndex]; }
     function showPrev(){ currentIndex = (currentIndex - 1 + items.length) % items.length; viewerImg.src = items[currentIndex]; }
+
     window.addEventListener('keydown',(e)=>{
       if(viewer.classList.contains('show')){
         if(e.key==='ArrowRight') showNext();
